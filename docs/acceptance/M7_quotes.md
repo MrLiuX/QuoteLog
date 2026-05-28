@@ -21,4 +21,3 @@
 - [ ] 精确报价产品明细 `total_price` 展示 Excel 原始值，不重新计算 `unit_price * quantity`
 - [ ] 主产品行展示 `group_total_price`（产品组总价），子项行不展示
 - [ ] 版本只读，无编辑/删除入口
-- [ ] iOS 端下载附件前检查同步状态

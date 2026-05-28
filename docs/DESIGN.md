@@ -28,6 +28,8 @@
 | **核对业务规则** | [RULES.md](RULES.md) | 业务规则编号全集（C1–A3），按编号速查 |
 | **遵守开发规范** | [DEV_GUIDE.md](DEV_GUIDE.md) | 架构分层、模块切分、编码规范、平台差异、协作约定 |
 | **验收功能完成** | [acceptance/](acceptance/) | 按模块拆分的验收清单，开发前阅读目标，开发后逐项自检 |
+| **协同开发（多 Agent）** | [COLLABORATION.md](COLLABORATION.md) | 共享类型定义、接口签名、命名规范、目录结构、错误处理约定 |
+| **获取 Agent 开发提示词** | [agents/AGENT_DIVISION.md](agents/AGENT_DIVISION.md) | 9 个 Agent 的分工总览与开发提示词索引 |
 | **定位已有代码** | [DEV_MAP.md](DEV_MAP.md) | 实际文件/方法/路由索引，随代码增量更新 |
 
 ---
@@ -75,21 +77,20 @@
 | # | 事项 | 状态 |
 |---|------|------|
 | 1 | Excel 模板具体格式与字段映射 | 已完成，见 `docs/EXCEL_PARSING.md` |
-| 2 | 附件存储方案（CloudKit Asset vs iCloud Drive） | 待评估 |
+| 2 | 附件存储方案（CloudKit Asset vs iCloud Drive） | 已确认暂缓，A1-A2 规则同步暂不实现 |
 | 3 | 渠道表扩展字段（联系人、备注等） | 后期补充 |
 | 4 | 数据导出（PDF/CSV） | 后期补充 |
 | 5 | 多用户协作/权限管理 | 不纳入规划 |
 
 ---
 
-> **版本记录**
-> - v2.12 (2026-05-28)：第八轮文档交叉校验。修复 FUNC_SPEC §十 子章节编号错误（11.x→10.x）；EXCEL_PARSING.md 重复 v1.3 版本号修正为 v1.3+v1.4；DESIGN 版本日志重排序（v2.6/v2.5 顺序修正）；M2 验收补全独立 `addProjectChannel` 校验项；M8 验收补全空产品明细边缘情况；DEV_GUIDE §6 禁止事项 #10 措辞澄清（`#available` vs `#if os` 概念区分）。
-> - v2.11 (2026-05-28)：客户/渠道/项目名为空逻辑统一审计。新增 E31（Excel 保存时客户空字段校验）；FUNC_SPEC §2.6 补全客户空校验+事务失败行、§3.1 客户改为必填；RULES.md P2 消除歧义；E1–E30→E1–E31 全局更新；M2/M6/M8 验收清单同步补全。
-> - v2.10 (2026-05-28)：第七轮全面审计与修复（23 项）。重大设计变更：放松归档项目名唯一性约束（归档后命名空间释放，新项目可复用归档项目名，P1/P3/E16 同步更新）。Excel 导入新增保存时空字段校验（项目名为空→"保存失败，请输入项目名称"，渠道为空→"渠道必填"，E29/E30）。CLAUDE.md 补全 §5.4 空壳节、新增"通用代码改动"任务类型、Bug修复/测试代码路径补全、文档矛盾处理规则、Agent 阅读/校验验证机制。FUNC_SPEC §十一重编号为 §十。修复 EXCEL_PARSING.md 重复 v1.2 版本号。
-> - v2.9 (2026-05-28)：第六轮文档精简。消除跨文档冗余：CLAUDE.md §5.1 文档索引表改为指向 DESIGN.md §二；FUNC_SPEC.md 删除 §10 交互行为速查（与附录规则表重复）；ACCEPTANCE.md 删除 M1-M11 每节末尾"关联文档"脚注（已编码在 CLAUDE.md §0.1/§0.2 中）；EXCEL_PARSING.md 删除 §7 FUNC_SPEC 关联更新记录（全部已采纳的历史变更溯源）。同步更新 CLAUDE.md §0.1/§0.2 中客户管理路径引用（移除已删除的 §10）。
-> - v2.6 (2026-05-28)：第三轮交叉审计修复。quotation_items 重构（增加 parent_item_id/description/unit/group_total_price/remark 支持层级），versions 增加 quotation_number/quotation_date；EXCEL_PARSING 存储方案由 JSON 改为关系表；FUNC_SPEC §2.1/§2.2 删除过时项目名校验；CLAUDE.md 强制工作流纳入 EXCEL_PARSING.md；全部 E1-E22→E1-E28 编号更新。EXCEL_PARSING.md 格式定义确认为 Excel 解析权威源。
-> - v2.5 (2026-05-27)：全面文档交叉审计。修复 20 项逻辑漏洞与不一致：CLAUDE.md §0.1/§0.2 任务类型补全对齐（新增跨模块改动、P1→P9、数据层补 ACCEPTANCE、共享组件补 FUNC_SPEC）；FUNC_SPEC 补全 Excel 预填场景、消除事务策略矛盾、补充悬空 customer_text 行为、附录章节改数字标记、版本视觉区分规范；ACCEPTANCE 修正关联文档引用、补离线验收、分离 DataService/UI 关注点、补 total_price 不重算和误触验收；DEV_GUIDE 补文档更新时序澄清；DESIGN 阅读路径改引用 CLAUDE.md；DEV_MAP 日志补时分秒。
-> - v2.3 (2026-05-27)：CLAUDE.md 重构。新增 §0 强制工作流（动工前按任务类型阅读 + 完工前按任务类型校验），将阅读路径和验收流程正式化为不可跳过的硬性规范。DEV_GUIDE.md §5.1 同步引用。
-> - v2.2 (2026-05-27)：文档体系完善。新增 CLAUDE.md（Agent 行为规范）和 DEV_MAP.md（开发详情表）；DESIGN.md 新增阅读路径章节；DEV_GUIDE.md 同步引用新文档。
-> - v2.1 (2026-05-27)：文档体系拆分。原 DESIGN.md 拆分为 DATABASE.md + FUNC_SPEC.md + DEV_GUIDE.md + ACCEPTANCE.md，本文档轻量化为项目总览索引。
+> **版本记录**（详细变更日志见 `docs/DEV_MAP.md` §8）
+> - v2.12 (2026-05-28)：第八轮文档交叉校验。
+> - v2.11 (2026-05-28)：客户/渠道/项目名为空逻辑统一审计，新增 E31。
+> - v2.10 (2026-05-28)：第七轮全面审计。重大设计变更：放松归档项目名唯一性约束；新增保存时空字段校验 E29/E30。
+> - v2.6 (2026-05-28)：第三轮交叉审计。quotation_items 重构（关系表）、versions 增加 quotation_number/quotation_date。
+> - v2.5 (2026-05-27)：全面文档交叉审计，修复 20 项逻辑漏洞与不一致。
+> - v2.3 (2026-05-27)：CLAUDE.md 重构，新增 §0 强制工作流。
+> - v2.2 (2026-05-27)：文档体系完善，新增 CLAUDE.md 和 DEV_MAP.md。
+> - v2.1 (2026-05-27)：文档体系拆分（DESIGN → DATABASE + FUNC_SPEC + DEV_GUIDE + ACCEPTANCE）。
 > - v2.0：原始需求定案。

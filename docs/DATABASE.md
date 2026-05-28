@@ -161,15 +161,19 @@ quotation_items (1) ──< (0..n) quotation_items : parent_item_id  (主产品/
 - `CKRecord.creationDate` 和 `CKRecord.modificationDate` 由 CloudKit 在服务端自动设置，**无需客户端写入**
 - Model 的 `init(record:)` 中从 `record.creationDate` / `record.modificationDate` 读取时间戳
 - `toRecord()` 中**不设置**时间戳字段（CloudKit 管理系统字段，客户端不覆盖）
-- 使用 `CKModifyRecordsOperation` 批量保存后，completion 返回的 `CKRecord` 已包含服务端时间戳，即可更新本地 Model
+- 使用 `CKModifyRecordsOperation` 批量保存，**必须设置 `operation.isAtomic = true`** 确保全部成功或全部失败。completion 返回的 `CKRecord` 已包含服务端时间戳，即可更新本地 Model
 - 此方案天然支持原子批量写入：所有记录一次性提交，无需二次保存回填时间戳
+- **CloudKit 操作限制**：`CKModifyRecordsOperation` 单次最多 400 条记录，总大小不超过 2MB。批量写入须检查记录数和负载大小
+- **失败重试策略**：批量写入失败后使用指数退避重试（最多 3 次），首次重试延迟 1s，后续每次翻倍
 - **禁止**使用 `Date()` 作为时间戳来源
 - **禁止**在 `toRecord()` 中设置 `created_at` / `updated_at` 自定义字段（CloudKit 不维护自定义字段的自动时间戳）
+- **内存准备期间的占位 Date**：Model 在 CloudKit 保存前构造时需要 Date 值，使用 `Date.distantPast` 作为占位符。保存成功后从返回的 `CKRecord` 读取服务端时间戳替换
 
 ### 3.2 归档快照自包含
 - 归档时冗余写入客户名和渠道名到项目/渠道关联记录
 - 好处：归档数据不依赖原客户/渠道记录，删除客户后归档项目仍完整可读
 - 同时不阻止客户/渠道的删除（未归档项目引用仍是删除屏障）
+- **FK 悬空说明**：删除渠道后已归档 `project_channels` 的 `channel_id` 成为悬空引用，此为设计内可接受行为——归档数据通过 `archived_channel_name` 快照自包含，不依赖原渠道记录的完整性
 
 ### 3.3 唯一性约束的实现
 - CloudKit 私有数据库不提供服务端唯一性约束
@@ -211,7 +215,7 @@ Agent 实现数据层时，每个表对应一个 CloudKit Record Type：
 - 每个 model 提供 `init(record: CKRecord)` 和 `func toRecord() -> CKRecord` 方法
 - UUID 字段映射为 CloudKit `CKRecord.ID` 的 `recordName`
 - `created_at` / `updated_at`：取自 `CKRecord.creationDate` / `CKRecord.modificationDate` 系统字段。`init(record:)` 中读取，`toRecord()` 中不写入（CloudKit 自动维护）
-- 可选字段在 `toRecord()` 中按需设置，不写入 NULL
+- 可选字段在 `toRecord()` 中按需设置。**创建时**：非 nil 才写入，nil 不写入（CloudKit 存储为缺失）。**更新时**：非 nil 写入新值；显式传 nil 表示清除该字段（写入 NSNull）；省略该字段表示保留旧值（不写入任何内容）
 
 **CKRecord 转换错误处理约定**：
 - `init(record:)` 中遇到字段缺失：使用 Swift 默认值（`String` → `""`，`Int` → `0`，`Decimal` → `.zero`，可选类型 → `nil`），并记录 warning 日志

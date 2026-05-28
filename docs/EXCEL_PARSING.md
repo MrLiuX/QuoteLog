@@ -1,6 +1,8 @@
 # Excel 报价单解析设计文档 v1.1
 
 > 本文档定义深信服 Excel 报价单的格式分类、解析策略、提取字段和已知风险。供 ExcelParser 模块设计与实现参考。
+>
+> **语言说明**：本文档中的 Python 代码为算法设计参考（伪代码），Agent G 在 Swift 中实现时应转换为等价的 CoreXLSX/Swift 代码，业务逻辑保持不变。
 
 ---
 
@@ -35,6 +37,8 @@ def detect_type_and_sheet(wb):
 ---
 
 ## 二、类型 A：产品报价单
+
+> **"必填"列语义**（全文统一）：**必填=是** 表示该字段缺失时解析终止并报错；**必填=否** 表示缺失时相应字段设为 nil，解析继续。所有可空字段（客户名称、渠道名称、项目名称）在解析阶段均可为空，保存时由编辑界面进行必填校验。
 
 ### 2.1 Sheet 结构
 
@@ -125,16 +129,16 @@ PATTERNS = {
 struct ParsedProductItem {
     let seq: Int?              // 序号，子项为 nil
     let productName: String?   // 产品名称，子项为 nil
-    let productModel: String?  // 产品型号，子项为 nil
+    let specification: String? // 产品型号，子项为 nil
     let description: String    // 产品说明
-    let quantity: Double       // 数量
+    let quantity: Decimal      // 数量
     let unit: String           // 单位
-    let unitPrice: Double      // 含税单价
-    let totalPrice: Double     // 含税总价 (H列)
-    let groupTotalPrice: Double? // 产品含税总价 (I列)，仅主产品有
+    let unitPrice: Decimal     // 含税单价
+    let totalPrice: Decimal    // 含税总价 (H列)
+    let groupTotalPrice: Decimal? // 产品含税总价 (I列)，仅主产品有
     let remark: String?        // 产品备注
     let isSubItem: Bool        // 是否子项
-    let parentIndex: Int?      // 归属主产品在列表中的索引（子项用）
+    let parentItemId: UUID?    // 归属主产品的预生成 UUID（子项用），主产品为 nil
 }
 ```
 
@@ -240,15 +244,15 @@ D4: 报价对象：{渠道名}                  G4: 联系人：{姓名+电话} 
 
 **提取字段**（7 项元数据）：
 
-| 提取字段 | 匹配模式 | 必填 | 说明 |
-|----------|---------|------|------|
-| 客户名称 | `客户名称[：:]` | **是** | |
-| 报价对象（渠道名） | `报价对象[：:]` | **否** | 空→`nil` |
-| 总报价（元） | `总报价[（(]元[）)][：:]` | **是** | 空→报错"总金额缺失" |
-| 报价单号 | `报价单号[：:]` | 否 | |
-| 报价单位 | `报价单位[：:]` | 否 | |
-| 日期 | `日期[：:]` | 否 | 格式 `YYYY-MM-DD HH:mm:ss` |
-| 预签日期 | `预签日期[：:]` | 否 | |
+| 提取字段 | 匹配模式 | 必填 | 空值处理 | 说明 |
+|----------|---------|------|---------|------|
+| 客户名称 | `客户名称[：:]` | **否** | 空→`nil`，由编辑界面补全 | |
+| 报价对象（渠道名） | `报价对象[：:]` | **否** | 空→`nil` | |
+| 总报价（元） | `总报价[（(]元[）)][：:]` | **是** | 空→报错"总金额缺失" | |
+| 报价单号 | `报价单号[：:]` | 否 | 空→`nil` | |
+| 报价单位 | `报价单位[：:]` | 否 | 空→`nil` | |
+| 日期 | `日期[：:]` | 否 | 空→`nil` | 格式 `YYYY-MM-DD HH:mm:ss` |
+| 预签日期 | `预签日期[：:]` | 否 | 空→`nil` | |
 
 ### 3.3 产品表头（行 5）
 
@@ -429,9 +433,13 @@ A 列出现"备注："的行及后续内容，跳过解析。
 
 ## 四、解析流程
 
+> **解析库**：本项目的 Excel 解析基于 **CoreXLSX**（纯 Swift，MIT license），通过 Swift Package Manager 集成。以下算法描述以 Python 伪代码展示设计逻辑，Agent G 在 Swift 中实现时应使用 CoreXLSX API。
+
 ### 4.0 步骤 0（强制前置）：合并单元格预处理
 
 > **这是整个解析流程中最重要的第一步。不执行此步骤会导致产品层级信息丢失。**
+>
+> **适用范围**：无论是类型 A 还是类型 B，合并单元格预处理均强制执行。两种类型的产品表都依赖合并单元格编码主产品/子项层级关系。
 
 #### 4.0.1 问题根源
 
@@ -705,7 +713,7 @@ struct ExcelParseResult {
     let productItems: [ParseProductItem]  // 产品列表（含层级）
 
     // === 类型 B 特有 ===
-    let presignDate: String?              // 预签日期
+    let presignDate: String?              // 预签日期（当前不持久化到数据库，保留供未来使用）
     let serviceItems: [ParseServiceItem]? // 扁平化服务项列表
 
     // === 校验信息 ===
@@ -725,6 +733,7 @@ struct ExcelParseResult {
 | 报价日期 | D3 | G2 | `versions.quotation_date` |
 | 产品明细列表 | A-J 列解析 | A-M/O 列解析 | `quotation_items` 表（主产品/子项通过 `parent_item_id` 关联） |
 | 原始文件名 | 文件名 | 文件名 | `versions.attachment_path` |
+| 预签日期 | — | D4 | **不持久化**（保留供未来使用） |
 
 **重要发现**：两种类型的 Excel 均**不直接包含"项目名称"字段**。项目名称在当前工作流中：
 - 可能由销售人员口头沟通确定
@@ -743,7 +752,7 @@ struct ExcelParseResult {
 |------------------------|---------------------|------|
 | `seq` | `sort_order` | 序号仅主产品有，子项排序紧随主产品 |
 | `productName` | `product_name` | 主产品有，子项为 NULL |
-| `productModel` | `specification` | 主产品有，子项为 NULL |
+| `specification` | `specification` | 主产品有，子项为 NULL |
 | `description` | `description` | 主产品=硬件参数，子项=子项描述 |
 | `quantity` | `quantity` | 每行独立 |
 | `unit` | `unit` | 每行独立 |
@@ -751,7 +760,7 @@ struct ExcelParseResult {
 | `totalPrice` | `total_price` | 每行独立 |
 | `groupTotalPrice` | `group_total_price` | 仅主产品有值 |
 | `remark` | `remark` | 仅主产品有值 |
-| `parentIndex` | `parent_item_id` | 子项指向主产品行的 `id`，主产品为 NULL |
+| `parentItemId` | `parent_item_id` | 子项指向主产品行的 `id`，主产品为 NULL |
 
 **写入策略**：在 5 步保存的 Step 4（创建版本）中，主产品行预生成 UUID 作为 `id`，子项行引用该 UUID 作为 `parent_item_id`，所有 `quotation_items` 与版本在同一 `CKModifyRecordsOperation` 批次中原子写入。UUID 由客户端预生成，无需分步写入获取 ID。
 
@@ -808,6 +817,6 @@ struct ExcelParseResult {
 > **版本记录**
 > - v1.3 (2026-05-28)：拆分优化。§8 测试验证结果和 §9 合并分析验证剥离至 `docs/EXCEL_TEST_LOG.md`。
 > - v1.2 (2026-05-27)：验证修正版。修正 §4.0.2"值展开"策略（openpyxl MergedCell.value 只读，改为查找表方案）；修正 §3.3"数量"关键词子串冲突（增加最长匹配优先策略）；修正 §1 类型判定逻辑（Sheet1 可能为"价格总表"，改为遍历所有 Sheet）；补充 §3.1 max_column 异常警告；扩展 §2.2 客户名占位符（纯数字模式）；新增 §6.1 4 项已确认风险（关键词冲突/Sheet1非报价单/MergedCell只读/max_column异常）；更新 §9.2 扩展验证表（10 个新文件，合计验证全部 0.00% 通过）。
-> - v1.4 (2026-05-28)：第三轮交叉审计修复。§5.2 映射表更新（`total_price`→`total_amount`，增加 `quotation_number`/`quotation_date`/`attachment_path` 字段映射）；§5.3 JSON 存储方案改为 `quotation_items` 关系表映射（增加字段对照表和写入策略）；§7 标注 E23–E28 已采纳状态。
+> - v1.4 (2026-05-28)：第三轮交叉审计修复。§5.2 映射表更新（`total_price`→`total_amount`，增加 `quotation_number`/`quotation_date`/`attachment_path` 字段映射）；§5.3 JSON 存储方案改为 `quotation_items` 关系表映射（增加字段对照表和写入策略）；原 §7（FUNC_SPEC 关联更新记录）已删除，相关 E23–E28 规则已纳入 RULES.md。
 > - v1.1 (2026-05-27)：合并单元格深度分析。新增 §2.7（类型 A 合并模式）、§3.7（类型 B 合并模式）、§4.0（合并单元格预处理步骤）、§9（合并分析验证表）。更新 §4.1 流程图增加步骤 0，更新 §6.2 潜在风险表（合并相关风险拆分为 5 条具体条目）。核心结论：合并单元格展开（merge flattening）是解析器必须执行的强制前置步骤。
 > - v1.0 (2026-05-27)：初始版本。基于 4 个主报价单 + 5 个验证文件的分析，定义两类型 Excel 格式、解析流程、输出结构、已知风险。关联 FUNC_SPEC 补充建议 E23–E25。

@@ -8,21 +8,25 @@
 - [ ] `toRecord() -> CKRecord` 正确写入所有字段
 - [ ] UUID、Date 类型映射正确
 - [ ] 可选字段正确处理 NULL 情况
+- [ ] 时间戳取自 `CKRecord.creationDate` / `CKRecord.modificationDate` 系统字段（禁止 `Date()`）
 
 ## M1.2 Channel 模型
 - [ ] `name` 非空校验
 - [ ] CKRecord 互转正确
+- [ ] 时间戳取自 `CKRecord.creationDate` / `CKRecord.modificationDate` 系统字段（禁止 `Date()`）
 
 ## M1.3 Project 模型
 - [ ] `name` 非空，`customer_text`/`customer_id` 可空
 - [ ] `is_archived` 默认 false
 - [ ] `archived_customer_name`/`archived_customer_short` 可空
 - [ ] CKRecord 互转正确
+- [ ] 时间戳取自 `CKRecord.creationDate` / `CKRecord.modificationDate` 系统字段（禁止 `Date()`）
 
 ## M1.4 ProjectChannel 模型
 - [ ] `project_id`/`channel_id` 非空
 - [ ] `archived_channel_name` 可空
 - [ ] CKRecord 互转正确
+- [ ] 时间戳取自 `CKRecord.creationDate` 系统字段（禁止 `Date()`）
 
 ## M1.5 Version 模型
 - [ ] `type` 枚举正确（ESTIMATE / QUOTATION）

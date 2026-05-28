@@ -28,6 +28,9 @@
 - [ ] 修改项目名：全局唯一校验
 - [ ] 归档项目：正确设置 `is_archived = true`，写入所有快照字段
 - [ ] 归档项目：归档后拒绝所有写操作（DataService 层拦截）
+- [ ] `fetchProjectChannels(projectId:)` 正确返回指定项目的全部渠道关联
+- [ ] `rebindCustomer(projectId:newCustomerId:)` 强制更换已绑定客户（仅 Excel 导入场景，调用前 ViewModel 层须完成二次确认）
+- [ ] `rebindCustomer` 不接受 nil customerId（不可退回模糊状态）
 
 ## M2.4 Version CRUD
 - [ ] 追加模糊报价（ESTIMATE）：总金额必填，备注可选
@@ -42,5 +45,9 @@
 - [ ] 项目搜索：模糊匹配 projects.name
 - [ ] 渠道搜索：模糊匹配 channels.name
 - [ ] 搜索结果排除模糊客户文本
+- [ ] 搜索结果中模糊状态项目的 customerName 使用 customerText 值
 - [ ] 搜索结果排除归档项目
+- [ ] 搜索结果按类型分组返回：客户 → 项目 → 渠道（S5）
+- [ ] 组内三级排序：匹配精度 > 业务活跃度 > updated_at 倒序（S6）
+- [ ] 每组最多 20 条限制（S7）
 - [ ] 归档项目独立搜索（仅按项目名）

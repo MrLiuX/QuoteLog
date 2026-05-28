@@ -57,7 +57,23 @@ QuoteLog/
 │   ├── DEV_GUIDE.md             # 多 Agent 开发指南
 │   ├── EXCEL_PARSING.md         # Excel 报价单解析设计
 │   ├── EXCEL_TEST_LOG.md        # Excel 解析测试验证日志（Agent 日常开发不需要读）
+│   ├── COLLABORATION.md          # 多 Agent 协同开发约束（核心接口定义、命名规范、目录结构）
 │   ├── DEV_MAP.md               # 本文件 — 开发详情表
+│   ├── agents/                   # Agent 分工与开发提示词
+│   │   ├── AGENT_DIVISION.md     # Agent 分工总览（9 个 Agent 职责与依赖）
+│   │   ├── AGENT_A_models.md     # Agent A 提示词 — Models 层 (M1)
+│   │   ├── AGENT_B_dataservice.md    # Agent B 提示词 — DataService 层 (M2)
+│   │   ├── AGENT_C_viewmodels.md     # Agent C 提示词 — ViewModels 层 (M3)
+│   │   ├── AGENT_D_customer_channel_views.md  # Agent D 提示词 — 客户与渠道视图 (M4+M5)
+│   │   ├── AGENT_E_project_views.md           # Agent E 提示词 — 项目管理视图 (M6)
+│   │   ├── AGENT_F_quote_views.md             # Agent F 提示词 — 报价与版本视图 (M7)
+│   │   ├── AGENT_G_excel_import.md            # Agent G 提示词 — Excel 导入 (M8, 仅 macOS)
+│   │   ├── AGENT_H_search_archive_views.md    # Agent H 提示词 — 搜索与归档视图 (M9+M10)
+│   │   ├── AGENT_I_shared_components.md       # Agent I 提示词 — 共享组件 (M11)
+│   │   ├── AGENT_J1_functional_review.md      # Agent J1 提示词 — 功能完整性审查
+│   │   ├── AGENT_J2_collaboration_review.md   # Agent J2 提示词 — 多Agent协作部署审查
+│   │   ├── AGENT_J3_cross_review.md           # Agent J3 提示词 — 功能与分工交叉审查
+│   │   └── PRE_DEV_REVIEW_MINUTES.md          # 开发前架构审查会议纪要（J1/J2/J3 统一输出）
 │   └── acceptance/              # 功能验收清单（按模块拆分）
 │       ├── M1_models.md
 │       ├── M2_dataservice.md
@@ -94,6 +110,7 @@ QuoteLog/
 | `DataService/SearchService.swift` | 全局搜索 + 三级排序 | Models, CloudKit |
 | `ViewModels/CustomerListViewModel.swift` | 客户列表状态、创建/编辑/删除逻辑 | DataService |
 | `ViewModels/ChannelListViewModel.swift` | 渠道列表状态、创建/编辑/删除逻辑 | DataService |
+| `ViewModels/ProjectListViewModel.swift` | 项目列表状态、按归档/客户过滤 | DataService |
 | `ViewModels/ProjectViewModel.swift` | 项目详情、编辑、归档状态 | DataService |
 | `ViewModels/QuoteViewModel.swift` | 版本列表、模糊报价追加、精确报价查看 | DataService |
 | `ViewModels/ExcelImportViewModel.swift` | Excel 拖入→解析→编辑→保存全流程（仅 macOS） | DataService, ExcelParser |
@@ -161,6 +178,7 @@ QuoteLog/
 |-----------|-----------|------|
 | `CustomerListViewModel` | `CustomerListView`, `CustomerEditView` | M4 |
 | `ChannelListViewModel` | `ChannelListView`, `ChannelEditView` | M5 |
+| `ProjectListViewModel` | `ProjectListView` | M6 |
 | `ProjectViewModel` | `ProjectDetailView`, `ProjectEditView`, `ProjectCreateView` | M6 |
 | `QuoteViewModel` | `VersionListView`, `EstimateAddView`, `QuotationDetailView` | M7 |
 | `ExcelImportViewModel` | `ExcelImportView`（仅 macOS） | M8 |
@@ -204,6 +222,10 @@ QuoteLog/
 
 | 日期 | 变更摘要 |
 |------|----------|
+| 2026-05-29 18:00 | P2 基础设施修复（8 项）：Gap1 全部 9 份 Agent 提示词 §3 新增 SSOT 层级声明（防止影子 SSOT 漂移）；Gap2 创建 `docs/SETUP.md` 开发环境搭建指南（Xcode/CloudKit/SPM/分支策略）；Gap3 CLAUDE.md §0.2 新增验收清单签核机制（Agent 完工后将 `- [ ]` 改为 `- [x]` 并追加校验记录）；Gap4 COLLABORATION.md 新增 §十二 变更记录表；Gap5 AGENT_G 提示词 RenderPreview 术语统一（"Xcode SwiftUI Preview"→`RenderPreview`）；NEW-XRAY-02 Agent C 阅读清单新增 M4-M11 全部验收文件；CRT-Y08 Agent I 新增并行风险提示（隐式接口依赖与变更协调）；CRT-Y15 AGENT_DIVISION.md 新增 §六 跨 Agent 问题上报协议（格式+流程+责任边界）。 |
+| 2026-05-29 | 五 Agent 独立审查后全量文档修复（5 Blocker + 13 Critical + 10 Suggestion）。Blocker：J1/J2/J3 审查输出文件拆分为独立文件（REVIEW_J1_FUNCTIONAL.md/REVIEW_J2_COLLABORATION.md/REVIEW_J3_CROSS.md）消除竞态条件；DATABASE/COLLABORATION/AGENT_B 三处补全 CKModifyRecordsOperation.isAtomic=true + CloudKit 操作限制 + 重试策略；RULES A1-A2 标注"延后至 v2.0"并移除 M7 附件同步验收项；COLLABORATION §3.9 和 AGENT_A 补 Version.updatedAt 计算属性例外；AGENT_G 增加 CoreXLSX SPM 依赖添加步骤。Critical：COLLABORATION §4.5 QuotationItemInput 增加 id 字段+createdAt 说明、§4.3 findOrCreateChannel 术语修正、§6 ExcelParseResult 同步 EXCEL_PARSING 字段（presignDate/serviceItems）、§8.4 新增 CKError 用户消息映射表、§11 治理冲突澄清；CLAUDE §0.1 新增 ViewModel 全层开发任务类型、§0.4 交叉审核流程改为检查清单；M2 验收补全 fetchProjectChannels/rebindCustomer；FUNC_SPEC §九 新增 NWPathMonitor 实现说明；AGENT_DIVISION §五 输出文件更新+审查通过标准；Agent D/E/F/G/H 提示词增加离线行为约束；Agent F 附件状态标注延后。Suggestion：DEV_GUIDE 新增 BuildProject/RenderPreview 定义；M1 验收补全时间戳来源验证（M1.1-M1.4）；DATABASE §4 补充可选字段 nil 更新语义、§3.1 补充占位 Date 约定。 |
+| 2026-05-28 21:30 | 新增 3 个架构审查 Agent（J1/J2/J3）提示词和审查会议纪要模板。J1 审查功能完整性（18 文档），J2 审查多 Agent 协作部署（15 文档），J3 交叉审查功能与分工（9 步交叉比对）。所有审查发现统一输出到 `docs/agents/PRE_DEV_REVIEW_MINUTES.md`。AGENT_DIVISION.md 新增 §五 审查 Agent 章节。DEV_MAP 目录树同步更新。 |
+| 2026-05-28 21:00 | 新增多 Agent 协同开发体系：创建 `docs/COLLABORATION.md`（协同开发约束文档，含共享类型定义、DataService 方法签名、ViewModel 接口、命名规范、目录结构、错误处理约定）；创建 `docs/agents/` 目录，含 AGENT_DIVISION.md（9 个 Agent 分工与依赖图）和 9 份独立 Agent 开发提示词（AGENT_A 到 AGENT_I）。DEV_MAP 目录树同步更新。 |
 | 2026-05-28 20:00 | 新增 CLAUDE.md §0.4 编码中文档修改强制约束：编码中发现文档逻辑漏洞/矛盾/设计缺陷时，Agent 必须暂停并等待用户确认，禁止擅自修改已有逻辑；新增文档修改后强制交叉审核流程（定位影响范围→统一修改→一致性核对→更新 DEV_MAP）。§0 工作流由三项扩展为四项。 |
 | 2026-05-28 19:00 | 第八轮文档交叉校验：FUNC_SPEC §十 子章节编号修正（11.x→10.x，与主章节号对齐）；EXCEL_PARSING.md 重复 v1.3 版本号修正（第三轮交叉审计修复→v1.4）；DESIGN 版本日志重排序（v2.6 提前至 v2.5 之前）；M2 验收补全独立 `addProjectChannel` 校验项；M8 验收补全空产品明细边缘情况；DEV_GUIDE §6 禁止事项 #10 措辞澄清（`#available` vs `#if os` 概念区分）。 |
 | 2026-05-28 18:00 | 客户/渠道/项目名为空逻辑统一审计：新增 Excel 保存时客户空字段校验（E31，"客户为空，无法保存"）；FUNC_SPEC §2.6 Step 2 补全客户空校验+事务失败行、§2.5 渠道行补"保存时不可为空"、§3.1 客户改为必填；RULES.md P2 消除歧义（"可选"→"必须"）、E2 范围更新 E1–E30→E1–E31；M2/M6/M8 验收清单同步补全客户必填/空校验项；DESIGN/DEV_MAP E1-E30→E1-E31。 |

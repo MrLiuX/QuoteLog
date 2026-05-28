@@ -131,6 +131,7 @@ QuoteLog/
 │   ├── Quotes/
 │   ├── Archive/
 │   ├── Search/
+│   ├── Excel/                         # 仅 macOS target
 │   └── Components/
 ├── ExcelParser/
 │   ├── ExcelParser.swift            # 仅 macOS，解析引擎（A/B 类型判定、合并单元格展开、正则元数据提取、产品层级恢复）
@@ -188,7 +189,12 @@ QuoteLog/
 
 本文档（DEV_GUIDE.md）提供架构分层、模块切分和编码规范细节，属于 §0.1 阅读路径中的必备文档。
 
-### 5.2 修改原则
+### 5.2 数据刷新约定
+
+- **`.onAppear` 重新加载**：所有详情页（项目详情、归档详情等）在 `.onAppear` / `.task` 中重新调用 ViewModel 的加载方法，确保展示最新数据。
+- **级联更新依赖此约定**：客户名/渠道名修改后，关联项目详情页在下次进入时通过重新加载反映新名称（非实时推送）。
+
+### 5.3 修改原则
 
 文档同步分为两个阶段，与 `../CLAUDE.md §0` 的工作流协同：
 
@@ -201,7 +207,7 @@ QuoteLog/
 - 新增文件/方法/路由须更新 DEV_MAP.md（见 `../CLAUDE.md §6.2`）
 - 通用修改准则（简洁优先、精准修改、不重构不相关代码等）见 `../CLAUDE.md §1–4`
 
-### 5.3 Git 约定
+### 5.4 Git 约定
 
 - 每个模块一个 feature branch
 - Commit message 格式：`[模块名] 简要描述`
@@ -209,11 +215,18 @@ QuoteLog/
   - 例：`[M8] Implement Excel drag-drop and parsing flow`
 - 不推送未通过 BuildProject 的代码
 
-### 5.4 构建验证
+### 5.5 构建验证
 
 - 每个模块完成后执行 `BuildProject` 确认编译通过
+- **BuildProject 定义**：在 Xcode 中分别选择 macOS target 和 iOS target，各执行一次 `Product → Build`（⌘B）。两个 target 均编译通过方可声称"BuildProject 通过"。Agent G（仅 macOS）只需编译 macOS target
 - 使用 `XcodeRefreshCodeIssuesInFile` 快速检查单个文件诊断
 - 在提交前确保 macOS target 和 iOS target 均编译通过
+
+### 5.6 RenderPreview 验证
+
+Agent 提示词 §4 中提到的 `RenderPreview` 指以下任一方式：
+- **Xcode SwiftUI Preview**：在 Xcode 中打开 SwiftUI View 文件，使用 Canvas 预览（⌥⌘↩）。需提供示例数据使预览有意义
+- **实际运行**：如无法使用 Preview（如依赖 CloudKit 数据），则在模拟器或真机上运行应用验证 UI
 
 ---
 
